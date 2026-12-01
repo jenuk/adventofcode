@@ -1,7 +1,7 @@
 from abc import abstractmethod
 from typing import Any, Generic, Hashable, Iterator, Protocol, TypeVar
 
-from typing_extensions import Self
+from typing import Self
 
 
 class Weight(Protocol):

@@ -1,5 +1,6 @@
-from .type_hints import C
+from typing import Callable
 
+from .type_hints import C
 
 def median_of_three(x: list[C]) -> C:
     if x[0] < x[1]:
@@ -18,7 +19,7 @@ def median_of_three(x: list[C]) -> C:
             return x[1]
 
 
-def quickselect(elements: list[C], nth: int) -> C:
+def quickselect_full(elements: list[C], nth: int) -> list[C]:
     def partition(left, right):
         if right - left > 5:
             subselect = [
@@ -47,4 +48,8 @@ def quickselect(elements: list[C], nth: int) -> C:
         else:
             right = pivot_idx - 1
 
-    return elements[nth]
+    return elements
+
+
+def quickselect(elements: list[C], nth: int) -> C:
+    return quickselect_full(elements, nth)[nth]
