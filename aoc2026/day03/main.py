@@ -17,11 +17,11 @@ def prepare_input(lines: list[str]) -> tuple[Grid[bool], list[tuple[int, int]]]:
 def task1(grid: Grid[bool], trees: list[tuple[int, int]]) -> int:
     count = 0
     for tree_idx, (i, j) in enumerate(trees):
-        for i2, j2 in trees[tree_idx+1:]:
+        for i2, j2 in trees[tree_idx + 1 :]:
             if i2 != i:
                 break
             d = j2 - j
-            if i+d < grid.n and grid[i + d, j] and grid[i + d, j + d]:
+            if i + d < grid.n and grid[i + d, j] and grid[i + d, j + d]:
                 count += 1
     return count
 
@@ -30,14 +30,14 @@ def task1(grid: Grid[bool], trees: list[tuple[int, int]]) -> int:
 def task2(grid: Grid[bool], trees: list[tuple[int, int]]) -> int:
     count = 0
     for tree_idx, (i, j) in enumerate(trees):
-        for i2, j2 in trees[tree_idx+1:]:
+        for i2, j2 in trees[tree_idx + 1 :]:
             if j2 <= j:
                 continue
 
             da, db = (i2 - i, j2 - j)
             i3, j3 = i + db, j - da
             i4, j4 = i2 + db, j2 - da
-            if  grid.get(i4, j4, False) and grid.get(i3, j3, False):
+            if grid.get(i4, j4, False) and grid.get(i3, j3, False):
                 count += 1
     return count
 
