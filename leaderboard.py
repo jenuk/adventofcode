@@ -20,13 +20,14 @@ def json_to_dataframe(data_json: dict, year: int) -> pd.DataFrame:
     index = []
     data = {f"{k}_{p}": [] for k in range(26) for p in range(1, 3)}
     data.update({f"{k}_{p}_delta": [] for k in range(26) for p in range(1, 3)})
+    data.update({f"{k}_{p}_formatted": [] for k in range(26) for p in range(1, 3)})
     other_keys = ["local_score", "global_score", "stars", "last_star_ts"]
     for key in other_keys:
         data[key] = []
     ignore_empty_members = st.checkbox(
         "Ignore members without participation", value=True
     )
-    for _, member in data_json["members"].items():
+    for member in data_json["members"].values():
         if member["stars"] == 0 and ignore_empty_members:
             continue
         index.append(member["name"])
@@ -43,15 +44,26 @@ def json_to_dataframe(data_json: dict, year: int) -> pd.DataFrame:
                     time = completions[str(k)][str(p)]["get_star_ts"]
                     data[tokey(k, p)].append(time)
                     data[tokey(k, p) + "_delta"].append(time - start_time)
+                    if datetime.fromtimestamp(time).day == k:
+                        data[tokey(k, p) + "_formatted"].append(
+                            datetime.fromtimestamp(time).strftime("%H:%M:%S")
+                        )
+                    else:
+                        data[tokey(k, p) + "_formatted"].append(
+                            datetime.fromtimestamp(time).strftime("%Y-%m-%d %H:%M:%S")
+                        )
                 else:
                     data[tokey(k, p)].append(None)
                     data[tokey(k, p) + "_delta"].append(None)
+                    data[tokey(k, p) + "_formatted"].append(None)
     for k in range(26):
         if np.all(np.array(data[tokey(k, 1)]) == None):
             del data[tokey(k, 1)]
             del data[tokey(k, 2)]
             del data[tokey(k, 1) + "_delta"]
             del data[tokey(k, 2) + "_delta"]
+            del data[tokey(k, 1) + "_formatted"]
+            del data[tokey(k, 2) + "_formatted"]
     return pd.DataFrame(data, index)
 
 
@@ -79,7 +91,7 @@ def custom_score(df: pd.DataFrame, format_key: str):
 
 
 def chart(df: pd.DataFrame, format_key: str, ylog: bool):
-    data = dict()
+    data = {}
     for k in range(26):
         if format_key.format(k) not in df.columns:
             continue
