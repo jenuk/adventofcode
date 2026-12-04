@@ -1,13 +1,73 @@
 import json
+import os
+import re
+import time
 from datetime import datetime, timedelta
 
 import numpy as np
 import pandas as pd
+import requests
 import streamlit as st
 from plotly import express as px
 
 
-def load_json(fn: str) -> dict:
+@st.cache_data()
+def get_token() -> str | None:
+    token_path = os.path.expanduser("~/.config/aoc/token")
+    if not os.path.exists(token_path):
+        return None
+    with open(token_path) as f:
+        return f.read().strip()
+
+
+@st.cache_data()
+def get_leaderboard_ids() -> list[str] | None:
+    fn = ".leaderboards/leaderboard_ids.txt"
+    if not os.path.exists(fn):
+        token = get_token()
+        if token is None:
+            return None
+        url = "https://adventofcode.com/2015/leaderboard/private"
+        print(f"[{datetime.now().strftime('%d.%m.%Y %H:%M:%S')}] Fetching {url}")
+        req = requests.get(url, cookies={"session": token})
+        req.raise_for_status()
+        all_ids = set()
+        for match in re.findall(
+            'href="/2015/leaderboard/private/view/[0-9]+"', req.text
+        ):
+            all_ids.add(match.split("/")[-1][:-1])
+        print(f"Found {all_ids} leaderboard_ids")
+        with open(fn, "w") as file:
+            file.write("\n".join(sorted(all_ids)) + "\n")
+    with open(fn) as f:
+        return f.read().strip().split("\n")
+
+
+@st.cache_data(ttl="16m")
+def load_json(fn: str | None, year: int, leaderboard_id: str | None) -> dict:
+    if fn is None:
+        assert leaderboard_id, (
+            "Failed to asses leaderboard_id, please provide a "
+            "session cookie to continue"
+        )
+        fn = f".leaderboards/{year}/{leaderboard_id}.json"
+        refresh = (not os.path.exists(fn)) or (
+            (time.time() - os.path.getmtime(fn)) > 900
+        )
+
+        if refresh:
+            token = get_token()
+            assert token is not None, (
+                "Can't auto-retrieve without setting the session cookie"
+            )
+            url = f"https://adventofcode.com/{year}/leaderboard/private/view/{leaderboard_id}.json"
+            print(f"[{datetime.now().strftime('%d.%m.%Y %H:%M:%S')}] Fetching {url}")
+            req = requests.get(url, cookies={"session": token})
+            req.raise_for_status()
+            os.makedirs(os.path.dirname(fn), exist_ok=True)
+            with open(fn, "w") as file:
+                file.write(req.text)
+
     with open(fn) as file:
         content = json.load(file)
     return content
@@ -100,17 +160,23 @@ def chart(df: pd.DataFrame, format_key: str, ylog: bool):
     df = pd.DataFrame(data)
     long = df.T.melt(ignore_index=False)
     long.index.name = "Day"
-    long.rename(columns={"value": "Score", "variable": "Name"}, inplace=True)
+    long = long.rename(columns={"value": "Score", "variable": "Name"})
     fig = px.line(long, x=long.index, y="Score", color="Name", log_y=ylog)
     st.plotly_chart(fig)
 
 
-def main(fn: str):
+def main(fn: str | None = None):
     # load data
     now = datetime.now()
     max_year = now.year - (now.month < 12)
     year = st.number_input("Current year", 2015, max_year, max_year)
-    data_json = load_json(fn)
+    leaderboard_ids = get_leaderboard_ids()
+    if leaderboard_ids is not None:
+        leaderboard_id = st.selectbox("Which leaderboard to use?", leaderboard_ids)
+    else:
+        leaderboard_id = None
+
+    data_json = load_json(fn, year=year, leaderboard_id=leaderboard_id)
     df = json_to_dataframe(data_json, year)
 
     # add custom score
