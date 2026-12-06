@@ -2,6 +2,7 @@ from collections import deque
 
 from aoc_helper.graph import ExplicitKeyNode
 from aoc_helper.utils import ExclusiveTimeIt, load_lines
+from aoc_helper import term_colors as tc
 
 timeit = ExclusiveTimeIt()
 
@@ -16,7 +17,7 @@ def prepare_input(lines: list[str]) -> list[tuple[int, int]]:
     return connections
 
 
-def viz(graph: dict[int, ExplicitKeyNode]):
+def viz(graph: dict[int, ExplicitKeyNode], midpoint: tuple[int, int] | None = None):
     max_x = max(n.info[0] for n in graph.values() if n.info is not None)
     max_y = max(n.info[1] for n in graph.values() if n.info is not None)
     full_graph = [[None for _ in range(max_y + 1)] for _ in range(max_x + 1)]
@@ -35,7 +36,16 @@ def viz(graph: dict[int, ExplicitKeyNode]):
             if element is None:
                 row += " " * (num_digits - 1) + "x "
             else:
+                colored = False
+                if element in {1, 2, 3, 2026}:
+                    colored = True
+                    row += tc.RED
+                elif graph[element].info == midpoint:
+                    colored = True
+                    row += tc.YELLOW
                 row += f"{element:>{num_digits}} "
+                if colored:
+                    row += tc.RESET
         print(row)
     print()
     # print("\n".join(unfound))
@@ -155,7 +165,8 @@ def task2(lines: list[tuple[int, int]]) -> str:
         2: (29, 59),
         3: (56, 35),
     }
-    graph, _ = convert_to_graph(lines, stop_by_idx={1, 2, 3, 2026})
+    graph, midpoint = convert_to_graph(lines, stop_by_idx={1, 2, 3, 2026})
+    viz(graph, midpoint)
 
     for mirror in [True, False]:
         for rotations in [0, 1, 2, 3]:
