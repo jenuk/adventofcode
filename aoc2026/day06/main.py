@@ -72,7 +72,7 @@ def convert_to_graph(
             elif len(n.outgoing_set) == 3 and n.info is None:
                 stack.append((node, n, dir))
 
-    start_idx = next(iter(top.outgoing_set & right.outgoing_set))
+    start_idx = next(iter(top.outgoing_set & right.outgoing_set - {bottom_left.idx}))
     queue = deque([(graph[start_idx], [top, right])])
     while len(queue) > 0:
         node, fixed_neighbors = queue.popleft()
@@ -97,7 +97,8 @@ def convert_to_graph(
                 node.info = opt1
             else:
                 print(
-                    f"Found unexpected layout of nodes {a.idx}, {b.idx}, "f"{c.idx}, and {node.idx}"
+                    f"Found unexpected layout of nodes {a.idx}, {b.idx}, "
+                    f"{c.idx}, and {node.idx}"
                 )
         else:
             # a--n--b
