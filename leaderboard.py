@@ -51,6 +51,7 @@ def load_json(fn: str | None, year: int, leaderboard_id: str | None) -> dict:
             "session cookie to continue"
         )
         fn = f".leaderboards/{year}/{leaderboard_id}.json"
+        print(time.time(), os.path.getmtime(fn), time.time() - os.path.getmtime(fn))
         refresh = (not os.path.exists(fn)) or (
             (time.time() - os.path.getmtime(fn)) > 900
         )
