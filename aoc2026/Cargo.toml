@@ -1,5 +1,6 @@
 bin = [
   { name = "day01", path = "day01/main.rs" },
+  { name = "day02", path = "day02/main.rs" },
 ]
 
 [package]
@@ -9,3 +10,6 @@ edition = "2024"
 
 [profile.dev]
 debug = true
+
+[dependencies]
+rustc-hash = "2.1.4"
