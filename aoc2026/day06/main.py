@@ -38,12 +38,14 @@ def viz(graph: dict[int, ExplicitKeyNode]):
                 row += f"{element:>{num_digits}} "
         print(row)
     print()
-    print("\n".join(unfound))
+    # print("\n".join(unfound))
 
 
 def convert_to_graph(
     lines: list[tuple[int, int]],
-) -> dict[int, ExplicitKeyNode[int, int]]:
+    stop_at_midpoint: bool = False,
+    stop_by_idx: set[int] | None = None,
+) -> tuple[dict[int, ExplicitKeyNode[int, int]], tuple[int, int]]:
     graph: dict[int, ExplicitKeyNode[int, int]] = {}
     for a, b in lines:
         if a not in graph:
@@ -71,6 +73,10 @@ def convert_to_graph(
                 stack.append((n, nn, (-dir[1], dir[0])))
             elif len(n.outgoing_set) == 3 and n.info is None:
                 stack.append((node, n, dir))
+
+    max_x = max(n.info[0] for n in corners)
+    max_y = max(n.info[1] for n in corners)
+    mid_point = ((max_x + 1) // 2, (max_y + 1) // 2)
 
     start_idx = next(iter(top.outgoing_set & right.outgoing_set - {bottom_left.idx}))
     queue = deque([(graph[start_idx], [top, right])])
@@ -104,6 +110,13 @@ def convert_to_graph(
             # a--n--b
             node.info = ((a.info[0] + b.info[0]) // 2, (a.info[1] + b.info[1]) // 2)
 
+        if stop_at_midpoint and node.info == mid_point:
+            return graph, mid_point
+        if stop_by_idx is not None and node.idx in stop_by_idx:
+            stop_by_idx.remove(node.idx)
+            if len(stop_by_idx) == 0:
+                return graph, mid_point
+
         for n in node.get_neighbors():
             if n.info is not None:
                 continue
@@ -111,17 +124,12 @@ def convert_to_graph(
             if len(fix_n) >= 2:
                 queue.append((n, fix_n))
 
-    return graph
+    return graph, mid_point
 
 
 @timeit
 def task1(lines: list[tuple[int, int]]) -> int:
-    graph = convert_to_graph(lines)
-
-    max_x = max(n.info[0] for n in graph.values() if n.info is not None)
-    max_y = max(n.info[1] for n in graph.values() if n.info is not None)
-    mid_point = ((max_x + 1) // 2, (max_y + 1) // 2)
-
+    graph, mid_point = convert_to_graph(lines, stop_at_midpoint=True)
     mid = next(n for n in graph.values() if n.info == mid_point)
 
     return mid.idx
@@ -147,7 +155,7 @@ def task2(lines: list[tuple[int, int]]) -> str:
         2: (29, 59),
         3: (56, 35),
     }
-    graph = convert_to_graph(lines)
+    graph, _ = convert_to_graph(lines, stop_by_idx={1, 2, 3, 2026})
 
     for mirror in [True, False]:
         for rotations in [0, 1, 2, 3]:
