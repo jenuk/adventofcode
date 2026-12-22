@@ -6,7 +6,7 @@ from .distance import (
     distance_from_topo,
     floyd_warshall,
 )
-from .traversal import a_star, bfs, dfs, dijkstra, double_sided_distance
+from .traversal import a_star, bfs, dfs, dijkstra, double_sided_dijkstra
 from .utils import to_explicit, topological_sort
 
 __all__ = [
@@ -22,7 +22,7 @@ __all__ = [
     "dijkstra",
     "dijkstra2",
     "distance_from_topo",
-    "double_sided_distance",
+    "double_sided_dijkstra",
     "floyd_warshall",
     "to_explicit",
     "topological_sort",

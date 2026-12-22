@@ -59,6 +59,12 @@ class ExclusiveTimeIt:
                     f"Call {func.__name__} for {format_ns(t1 - t0)} until Interruption"
                 )
                 sys.exit(130)
+            except:
+                t1 = time.perf_counter_ns()
+                print(
+                    f"Call {func.__name__} for {format_ns(t1 - t0)} until Exception"
+                )
+                raise
             t1 = time.perf_counter_ns()
             print(f"Call {func.__name__} took {format_ns(t1 - t0)}")
             self.is_running = False

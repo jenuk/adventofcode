@@ -3,16 +3,17 @@ from abc import abstractmethod
 from collections import deque
 from collections.abc import Callable, Iterator
 from itertools import count
+from math import inf
 from typing import Protocol, TypeVar
 
 from .base import BaseNode, Weight
 
 __all__ = [
+    "a_star",
     "bfs",
     "dfs",
     "dijkstra",
-    "a_star",
-    "double_sided_distance",
+    "double_sided_dijkstra",
 ]
 W = TypeVar("W", bound=Weight)  # weight for a weighted graph
 Node = TypeVar("Node", bound=BaseNode)
@@ -144,32 +145,101 @@ class WeightedTraversal(Protocol):
         pass
 
 
-def double_sided_distance(
-    traversal: WeightedTraversal,
-    start: Node | list[Node],
-    end: Node | list[Node],
-    start_weight: W = 0,  # pyright: ignore
-    end_weight: W = 0,  # pyright: ignore
-):
-    # only returns shortest path, no intermediated traversal
-    visited_forward: dict[Node, W] = dict()
-    visited_backward: dict[Node, W] = dict()
-    it_forward = traversal(start, reversed=False, start_weight=start_weight)
-    it_backward = traversal(end, reversed=True, start_weight=start_weight)
+def double_sided_dijkstra(start: Node, end: Node):
+    visited_forward = dict()
+    visited_backward = dict()
 
-    node_f, weight_f = next(it_forward)
-    node_b, weight_b = next(it_backward)
-    node = None
-    try:
-        while not (node in visited_forward and node in visited_backward):
-            if weight_f <= weight_b:
-                node = node_f
-                visited_forward[node_f] = weight_f
-                node_f, weight_f = next(it_forward)
-            else:
-                node = node_b
-                visited_backward[node_b] = weight_b
-                node_b, weight_b = next(it_backward)
-    except StopIteration:
-        raise ValueError("Given nodes have no connection")
-    return visited_forward[node] + visited_backward[node]
+    if start.has_unique:
+        uniq = lambda n: n.unique()
+    else:
+        uniq = lambda n: n
+    visited_forward[uniq(start)] = 0
+    visited_backward[uniq(end)] = 0
+
+    if uniq(start) == uniq(end):
+        return 0
+
+    __counter = count()
+    tiebreaker = lambda: next(__counter)
+    heap_forward = [(0, tiebreaker(), start)]
+    # heapq.heapify(heap_forward) # one-element
+    heap_backward = [(0, tiebreaker(), end)]
+    # heapq.heapify(heap_backward) # one-element
+
+    visited = [visited_forward, visited_backward]
+    heaps = [heap_forward, heap_backward]
+    total_distance = inf
+
+    while (len(heap_forward) > 0 and len(heap_backward) > 0) and heap_forward[0][
+        0
+    ] + heap_backward[0][0] < total_distance:
+        side = 0 if heap_forward[0][0] < heap_backward[0][0] else 1
+        d, _, node = heapq.heappop(heaps[side])
+        if d > visited[side].get(uniq(node), inf):
+            continue
+
+        for neighbor, weight in node.get_weighted_neighbors(reverse=bool(side)):
+            key_n = uniq(neighbor)
+            if visited[side].get(key_n, inf) > d + weight:
+                visited[side][key_n] = d + weight
+                heapq.heappush(heaps[side], (d + weight, tiebreaker(), neighbor))
+                if key_n in visited[1 - side]:
+                    total_distance = min(
+                        total_distance, visited[side][key_n] + visited[1 - side][key_n]
+                    )
+
+    return total_distance
+
+
+def double_sided_astar(start: Node, end: Node, heuristic: Callable[[Node, bool], W]):
+    visited_forward = dict()
+    visited_backward = dict()
+
+    if start.has_unique:
+        uniq = lambda n: n.unique()
+    else:
+        uniq = lambda n: n
+    visited_forward[uniq(start)] = 0
+    visited_backward[uniq(end)] = 0
+
+    if uniq(start) == uniq(end):
+        return 0
+
+    __counter = count()
+    tiebreaker = lambda: next(__counter)
+    heap_forward = [(heuristic(start, False), 0, tiebreaker(), start)]
+    # heapq.heapify(heap_forward) # one-element
+    heap_backward = [(heuristic(end, True), 0, tiebreaker(), end)]
+    # heapq.heapify(heap_backward) # one-element
+
+    visited = [visited_forward, visited_backward]
+    heaps = [heap_forward, heap_backward]
+    total_distance = inf
+
+    while (len(heap_forward) > 0 and len(heap_backward) > 0) and max(
+        heap_forward[0][0], heap_backward[0][0]
+    ) < total_distance:
+        side = 0 if heap_forward[0][0] < heap_backward[0][0] else 1
+        _, d, _, node = heapq.heappop(heaps[side])
+        if d > visited[side].get(uniq(node), inf):
+            continue
+
+        for neighbor, weight in node.get_weighted_neighbors(reverse=bool(side)):
+            key_n = uniq(neighbor)
+            if visited[side].get(key_n, inf) > d + weight:
+                visited[side][key_n] = d + weight
+                heapq.heappush(
+                    heaps[side],
+                    (
+                        d + weight + heuristic(neighbor, bool(side)),
+                        d + weight,
+                        tiebreaker(),
+                        neighbor,
+                    ),
+                )
+                total_distance = min(
+                    total_distance,
+                    visited[side][key_n] + visited[1 - side].get(key_n, inf),
+                )
+
+    return total_distance

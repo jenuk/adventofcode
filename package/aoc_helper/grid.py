@@ -49,7 +49,7 @@ class Grid(Generic[T]):
     def get_neighbors(self, i: int, j: int) -> Iterator[tuple[int, int, T]]:
         for d in [-1, 1]:
             for di, dj in [[d, 0], [0, d]]:
-                if (di == 0 and dj == 0) or not self.is_inside(i + di, j + dj):
+                if not self.is_inside(i + di, j + dj):
                     continue
                 yield i + di, j + dj, self[i + di, j + dj]
 
@@ -83,12 +83,11 @@ class Grid(Generic[T]):
                 graph.append(ExplicitNode(i * self.m + j, graph, info=(i, j)))
         it_fn = self.get_diagonal_neighbors if diagonal else self.get_neighbors
         for i in range(self.n):
-            for j in range(self.n):
+            for j in range(self.m):
                 node = graph[i * self.m + j]
                 for i1, j1, _ in it_fn(i, j):
-                    if is_connected is not None and not is_connected(i, j, i1, j1):
-                        continue
-                    node.add_arrow(i1 * self.m + j1)
+                    if is_connected is None or is_connected(i, j, i1, j1):
+                        node.add_arrow(i1 * self.m + j1)
         return graph
 
     def __iter__(self) -> Iterator[tuple[int, int, T]]:
