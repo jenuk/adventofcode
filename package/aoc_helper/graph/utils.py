@@ -1,5 +1,6 @@
 from collections import deque
-from typing import Hashable, TypeVar
+from collections.abc import Hashable
+from typing import TypeVar
 
 from .base import BaseNode, ExplicitNode, Weight
 
@@ -69,6 +70,54 @@ def topological_sort(nodes: list[ExplicitNode]) -> list[ExplicitNode]:
     if len(topo) < len(nodes):
         raise ValueError(
             f"Graph isn't acyclic, can't sort. {len(topo)} from {len(nodes)} sorted."
+        )
+
+    return topo
+
+
+def topological_sort_subgraph(subgraph: list[Node]) -> list[Node]:
+    # kahn's algorithm
+    topo: list[Node] = []
+
+    if subgraph[0].has_unique:
+        uniq = lambda n: n.unique()
+    else:
+        uniq = lambda n: n
+
+    # create a copy to delete edges
+    start_nodes: deque[Node] = deque()
+    all_nodes = {uniq(node) for node in subgraph}
+    for node in subgraph:
+        for neighbor in node.get_neighbors(reverse=True):
+            if uniq(neighbor) in all_nodes:
+                break
+        else:
+            start_nodes.append(node)
+    fixed_nodes = {uniq(node) for node in start_nodes}
+
+    if len(start_nodes) == 0:
+        raise ValueError("Graph contains cycle")
+
+    while len(start_nodes) > 0:
+        current = start_nodes.popleft()
+        topo.append(current)
+        fixed_nodes.add(uniq(current))
+        for neighbor in current.get_neighbors():
+            if uniq(neighbor) not in all_nodes:
+                continue
+
+            for double_neighbor in neighbor.get_neighbors(reverse=True):
+                if (
+                    uniq(double_neighbor) not in fixed_nodes
+                    and uniq(double_neighbor) in all_nodes
+                ):
+                    break
+            else:
+                start_nodes.append(neighbor)
+
+    if len(topo) < len(subgraph):
+        raise ValueError(
+            f"Graph isn't acyclic, can't sort. {len(topo)} from {len(subgraph)} sorted."
         )
 
     return topo

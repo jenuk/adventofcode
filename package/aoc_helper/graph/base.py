@@ -1,7 +1,5 @@
-from abc import abstractmethod
-from typing import Any, Generic, Hashable, Iterator, Protocol, TypeVar
-
-from typing import Self
+from collections.abc import Hashable, Iterator
+from typing import Any, Generic, Protocol, Self, TypeVar
 
 
 class Weight(Protocol):
@@ -25,7 +23,7 @@ class BaseNode(Generic[W]):
     def unique(self) -> Hashable:
         raise NotImplementedError("Not implemented for base")
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, type(self)):
             return False
         if self.has_unique:
